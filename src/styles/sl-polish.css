@@ -186,10 +186,53 @@ html[data-theme="night"] #root :is(.player-card, .best-stats-card, .stat-card, .
   text-decoration: none !important;
 }
 html[data-theme="night"] #root .sl-comp-card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--sl-shadow-sm); }
-#root .sl-comp-card:focus-visible {
+#root .sl-comp-card:focus-visible,
+#root .sl-comp-card:has(.sl-comp-card__link:focus-visible) {
   outline: 2px solid var(--sl-accent);
   outline-offset: 3px;
 }
+/* Full-card link under the content; the Highlights button stacks above it. */
+#root .sl-comp-card__link {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  outline: none;
+}
+#root .sl-comp-card__footer:has(.sl-comp-card__highlights) { flex-wrap: wrap; row-gap: 10px; }
+#root .sl-comp-card__footer:has(.sl-comp-card__highlights) .sl-comp-card__season { white-space: nowrap; }
+#root .sl-comp-card__actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+#root .sl-comp-card__highlights {
+  position: relative;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--sl-r-pill);
+  border: 1px solid var(--sl-accent);
+  background: var(--sl-accent);
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  white-space: nowrap;
+  translate: var(--mag-x, 0) var(--mag-y, 0);
+  transition: background-color 220ms var(--sl-ease), box-shadow 220ms var(--sl-ease), translate 260ms var(--sl-ease);
+}
+#root .sl-comp-card__highlights span { font-size: 10px; }
+#root .sl-comp-card__highlights:hover { background: #b10f59; border-color: #b10f59; box-shadow: var(--sl-shadow-glow); }
+#root .sl-comp-card__highlights:focus-visible { outline: 2px solid var(--sl-accent); outline-offset: 3px; }
 
 #root .sl-comp-card__media {
   position: relative;
