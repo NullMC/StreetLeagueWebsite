@@ -401,6 +401,7 @@ export default function HomeRedesigned() {
           <div className="monthly-award-column">
             <StaffOfMonthCard
               item={data.staffOfMonth}
+              teams={data.teams}
               monthLabel={new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" }).format(new Date())}
             />
           </div>

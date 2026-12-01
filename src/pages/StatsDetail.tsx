@@ -13,7 +13,8 @@ import {
   getTeams,
 } from "../lib/api";
 import type { Player, PlayerStats, StaffRankingEntry, StatisticsGroup, Team } from "../types";
-import { TIEBREAK_NOTE, compareGoalkeeperScores, compareTiebreak, formatKeeperPoints, formatTiebreak, getCompetitionAwardScores, isGoalkeeperPosition, type CompetitionAwardScores } from "../lib/awards";
+import { TIEBREAK_NOTE, formatKeeperPoints, formatTiebreak, getCompetitionAwardScores, type CompetitionAwardScores } from "../lib/awards";
+import { playerRankingScore, rankPlayers, rankStaff } from "../lib/rankings";
 
 type DetailKey = "goals" | "mvps" | "goalkeepers" | "clean_sheets" | "staff";
 type RankedPlayer = Player & { stats: PlayerStats; team_name: string };
@@ -32,11 +33,6 @@ const config: Record<DetailKey, { title: string; unit: string }> = {
   clean_sheets: { title: "Miglior portiere", unit: "punti voto totali" },
   staff: { title: "Classifica staff", unit: "gol" },
 };
-
-function isStaff(player: Pick<Player, "position" | "role">) {
-  return player.role?.trim().toUpperCase() === "STAFF" ||
-    player.position?.trim().toUpperCase() === "STAFF";
-}
 
 export default function StatsDetail() {
   const { groupId = "", statKey = "" } = useParams();
@@ -97,33 +93,13 @@ export default function StatsDetail() {
   const awards = data?.awards;
   const isKeeperRanking = key === "goalkeepers" || key === "clean_sheets";
   const score = (player: RankedPlayer): number =>
-    key === "goals" ? player.stats.goals :
-    key === "mvps" ? awards?.mvpCounts[player.id] ?? 0 :
-    isKeeperRanking ? awards?.goalkeepers[player.id]?.total ?? 0 : 0;
-  const playerRanking = validKey && key !== "staff" ? [...players]
-    // STAFF members only appear in the MVP ranking.
-    .filter((player) => key === "mvps" || !isStaff(player))
-    .filter((player) => !isKeeperRanking || isGoalkeeperPosition(player.position))
-    .filter((player) => score(player) > 0)
-    .sort((a, b) =>
-      score(b) - score(a) ||
-      // Tie: bonus for goals, penalty for cards (same rule on every ranking).
-      compareTiebreak(a.stats, b.stats) ||
-      (isKeeperRanking
-        ? compareGoalkeeperScores(awards?.goalkeepers[a.id], awards?.goalkeepers[b.id])
-        : 0) ||
-      (a.last_name + " " + a.first_name).localeCompare(b.last_name + " " + b.first_name, "it"),
-    ) : [];
+    key === "staff" ? 0 : playerRankingScore(key, player, awards);
+  const playerRanking = validKey && key !== "staff" ? rankPlayers(key, players, awards) : [];
   const displayScore = (player: RankedPlayer): string =>
     isKeeperRanking
       ? formatKeeperPoints(score(player))
       : String(score(player));
-  const staffRanking = [...(data?.staff ?? [])].sort((a, b) =>
-    b.presidential_penalties - a.presidential_penalties ||
-    compareTiebreak({ goals: a.presidential_penalties, yellow_cards: a.yellow_cards, red_cards: a.red_cards },
-      { goals: b.presidential_penalties, yellow_cards: b.yellow_cards, red_cards: b.red_cards }) ||
-    (a.player.last_name + " " + a.player.first_name).localeCompare(b.player.last_name + " " + b.player.first_name, "it"),
-  );
+  const staffRanking = rankStaff(data?.staff ?? []);
 
   return (
     <PageShell>

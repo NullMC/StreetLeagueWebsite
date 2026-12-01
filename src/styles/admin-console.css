@@ -1121,3 +1121,20 @@ html[data-theme="night"] #root .sl-admin-login input { background: var(--sl-surf
   #root .sl-admin .admin-presidents__credentials li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   #root .sl-admin .admin-presidents__credentials li span { grid-column: 1 / -1; font-weight: 600; }
 }
+
+/* Classifiche mensili (uso interno) */
+#root .sl-admin .admin-monthly-rankings { display: grid; gap: 14px; }
+#root .sl-admin .admin-monthly-rankings__controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+#root .sl-admin .admin-monthly-rankings__controls label { display: grid; gap: 6px; font-weight: 700; font-size: 13px; }
+#root .sl-admin .admin-monthly-rankings__controls input { min-width: 190px; }
+#root .sl-admin .admin-monthly-rankings__preview {
+  max-height: 560px;
+  margin: 0;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--adm-line, rgba(0, 0, 0, 0.12));
+  background: var(--adm-surface-2, rgba(0, 0, 0, 0.03));
+  font: 12.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+}

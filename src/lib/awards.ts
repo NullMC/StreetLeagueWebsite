@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 import { getAllMatchLineups, getMatches, getPlayers } from "./api";
-import type { GoalkeeperMatchRating, MatchMvp } from "../types";
+import type { GoalkeeperMatchRating, Match, MatchMvp } from "../types";
 
 export type GoalkeeperMatchVote = {
   matchId: string;
@@ -103,6 +103,7 @@ export function formatKeeperPoints(value: number): string {
 /** Scores for one competition or a user-selected group of active competitions. */
 export async function getCompetitionAwardScores(
   competitionIds: string[],
+  matchFilter?: (match: Match) => boolean,
 ): Promise<CompetitionAwardScores> {
   const ids = [...new Set(competitionIds.filter(Boolean))];
   const empty: CompetitionAwardScores = { goalkeepers: {}, mvpCounts: {} };
@@ -120,7 +121,8 @@ export async function getCompetitionAwardScores(
 
   const finishedMatches = new Map(
     matches
-      .filter((match) => ids.includes(match.competition_id) && match.status === "finished")
+      .filter((match) => ids.includes(match.competition_id) && match.status === "finished" &&
+        (!matchFilter || matchFilter(match)))
       .map((match) => [match.id, match]),
   );
   const playerTeams = new Map(players.map((player) => [player.id, player.team_id]));

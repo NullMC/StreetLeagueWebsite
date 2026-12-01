@@ -6,6 +6,7 @@ import { AdminMatchReports } from "../components/AdminMatchReports";
 import { AdminMediaCleanup } from "../components/AdminMediaCleanup";
 import { AdminTopSeven } from "../components/AdminTopSeven";
 import { AdminPresidents } from "../components/AdminPresidents";
+import { AdminMonthlyRankings } from "../components/AdminMonthlyRankings";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { ensureFreshAdminSession, getAuthenticatedAdmin, removeUnusedMedia, signInWithAccessCode, uploadMedia, type AdminProfile } from "../lib/admin";
 import { getCompetitions, getTeams, getPlayers, getMatches } from "../lib/api";
@@ -15,7 +16,7 @@ type Resource = "competitions" | "teams" | "players" | "matches" | "events" | "m
 type Row = Record<string, any>;
 type Lookups = { competitions: Competition[]; teams: Team[]; players: Player[]; matches: Match[] };
 
-type AdminSection = Resource | "match_awards" | "reports" | "media";
+type AdminSection = Resource | "match_awards" | "reports" | "media" | "monthly_rankings";
 
 /** Every media URL of the bucket found in a record (single fields and images inside article bodies). */
 function mediaUrlsIn(row: Row | undefined): string[] {
@@ -41,6 +42,7 @@ const nav: { key: AdminSection; label: string }[] = [
   { key: "active_collaborations", label: "Collab attive" },
   { key: "social_contents", label: "Social / Video" },
   { key: "transfer_market_entries", label: "Calcio mercato" },
+  { key: "monthly_rankings", label: "Classifiche mensili" },
   { key: "media", label: "Media e spazio" },
 ];
 
@@ -48,7 +50,7 @@ const nav: { key: AdminSection; label: string }[] = [
 const navGroups: { title: string; items: AdminSection[] }[] = [
   { title: "Torneo", items: ["competitions", "teams", "players", "matches"] },
   { title: "Match day", items: ["reports", "match_awards"] },
-  { title: "Contenuti", items: ["player_of_month", "social_contents", "transfer_market_entries"] },
+  { title: "Contenuti", items: ["player_of_month", "social_contents", "transfer_market_entries", "monthly_rankings"] },
   { title: "Partner", items: ["partners", "active_collaborations"] },
   { title: "Sistema", items: ["media"] },
 ];
@@ -58,6 +60,7 @@ const sectionInfo: Partial<Record<AdminSection, string>> = {
   players: "Rose, numeri di maglia, ruoli e foto dei giocatori.",
   matches: "Calendario, orari, risultati e gallerie delle partite.",
   player_of_month: "Top 7 del mese, POTM e Staff del mese con le card pubblicate.",
+  monthly_rankings: "Classifiche delle statistiche calcolate sul solo mese scelto, da scaricare per il grafico. Uso interno.",
   partners: "Sponsor mostrati nella pagina partner.",
   active_collaborations: "Collaborazioni attive con volantino e CTA.",
   social_contents: "Video, post e articoli in evidenza.",
@@ -78,6 +81,7 @@ const navIcons: Record<AdminSection, string> = {
   social_contents: "M5 4h14v16H5zM10 9l5 3-5 3V9Z",
   media: "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1.5 1.5 0 1 0 0-.01",
   transfer_market_entries: "M7 7h13l-3-3M17 17H4l3 3",
+  monthly_rankings: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   events: "", mvp: "",
 };
 function NavIcon({ section }: { section: AdminSection }) {
@@ -109,7 +113,7 @@ const fields: Record<Resource, string[]> = {
   matches: ["competition_id", "home_team_id", "away_team_id", "matchday", "kickoff_at", "status", "home_score", "away_score", "venue", "photo_drive_url"],
   events: ["match_id", "player_id", "related_player_id", "event_type", "minute", "note"],
   mvp: ["match_id", "player_id"],
-  player_of_month: ["award_type", "player_id", "card_image_url", "month_label", "note", "published_at"],
+  player_of_month: ["award_type", "player_id", "card_image_url", "instagram_url", "month_label", "note", "published_at"],
   partners: ["name", "logo_url", "activity_image_url", "description", "website_url", "sort_order"],
   active_collaborations: ["title", "description", "flyer_url", "cta_url", "sort_order"],
   social_contents: ["platform", "title", "sort_order", "description", "article_body", "thumbnail_url", "content_url", "published_at"],
@@ -129,7 +133,7 @@ const fieldLabels: Record<string, string> = {
   team_id: "Squadra", first_name: "Nome", last_name: "Cognome", shirt_number: "Numero", position: "Ruolo", profile_image_url: "Immagine profilo", bg_less_image_url: "Immagine sfondo",
   home_team_id: "Squadra casa", away_team_id: "Squadra ospite", matchday: "Giornata", kickoff_at: "Inizio", home_score: "Gol casa", away_score: "Gol ospite", venue: "Campo",
   match_id: "Partita", player_id: "Giocatore", related_player_id: "Giocatore correlato", event_type: "Tipo evento", minute: "Minuto", note: "Nota",
-  photo_drive_url: "Link Photo Gallery (qualsiasi piattaforma)", highlights_url: "Link video Highlights (YouTube)", article_body: "Corpo completo dell’articolo", award_type: "Riconoscimento", card_image_url: "Foto di sfondo della card", activity_image_url: "Immagine attività / copertina sponsor", website_url: "Sito web", sort_order: "Ordine di visualizzazione", platform: "Piattaforma", title: "Titolo", description: "Descrizione", thumbnail_url: "Anteprima", content_url: "URL contenuto", published_at: "Pubblicato", flyer_url: "Volantino", cta_url: "URL CTA", month_label: "Mese", statistics_group: "Gruppo competizioni (aggregazione)", slot_number: "Slot (1-6)", external_first_name: "Nome giocatore esterno", external_last_name: "Cognome giocatore esterno", external_position: "Ruolo giocatore esterno", external_shirt_number: "Numero maglia", external_photo_url: "Foto giocatore esterno", notes: "Nota mercato",
+  photo_drive_url: "Link Photo Gallery (qualsiasi piattaforma)", highlights_url: "Link video Highlights (YouTube)", instagram_url: "Link al post Instagram originale", article_body: "Corpo completo dell’articolo", award_type: "Riconoscimento", card_image_url: "Grafica del post (mostrata intera in home)", activity_image_url: "Immagine attività / copertina sponsor", website_url: "Sito web", sort_order: "Ordine di visualizzazione", platform: "Piattaforma", title: "Titolo", description: "Descrizione", thumbnail_url: "Anteprima", content_url: "URL contenuto", published_at: "Pubblicato", flyer_url: "Volantino", cta_url: "URL CTA", month_label: "Mese", statistics_group: "Gruppo competizioni (aggregazione)", slot_number: "Slot (1-6)", external_first_name: "Nome giocatore esterno", external_last_name: "Cognome giocatore esterno", external_position: "Ruolo giocatore esterno", external_shirt_number: "Numero maglia", external_photo_url: "Foto giocatore esterno", notes: "Nota mercato",
 };
 const options: Record<string, string[]> = {
   competitionStatus: ["upcoming", "active", "finished"], matchStatus: ["scheduled", "live", "finished", "postponed"], platform: ["youtube", "instagram", "tiktok"], award_type: ["player", "staff"], event_type: ["goal", "assist", "yellow_card", "red_card", "substitution", "foul", "presidential_penalty", "other"],
@@ -231,7 +235,7 @@ function sanitize(resource: Resource, source: Row) {
     let v = source[f];
     if (f === "kickoff_at" || f === "published_at") {
       v = v === "" || v == null ? null : toIso(String(v));
-    } else if (f === "highlights_url") {
+    } else if (f === "highlights_url" || f === "instagram_url") {
       v = typeof v === "string" && v.trim() ? v.trim() : null;
     } else if (v === "") {
       v = null;
@@ -249,6 +253,10 @@ function sanitize(resource: Resource, source: Row) {
 function validate(resource: Resource, payload: Row, l: Lookups) {
   for (const f of required[resource]) if (payload[f] == null || payload[f] === "") throw new Error(`${labelize(f)} è obbligatorio.`);
   if (["shirt_number", "home_score", "away_score", "minute", "sort_order", "external_shirt_number"].some((f) => payload[f] != null && Number(payload[f]) < 0)) throw new Error("I valori numerici non possono essere negativi.");
+  if (resource === "player_of_month" && payload.instagram_url != null &&
+    (!/^https?:\/\/\S+$/i.test(String(payload.instagram_url)) || String(payload.instagram_url).length > 500)) {
+    throw new Error("Il link al post Instagram deve essere un indirizzo web completo (https://www.instagram.com/p/…).");
+  }
   if (resource === "competitions" && payload.highlights_url != null &&
     (!/^https?:\/\/\S+$/i.test(String(payload.highlights_url)) || String(payload.highlights_url).length > 500)) {
     throw new Error("Il link Highlights deve essere un indirizzo web completo (https://…), ad esempio il link della playlist o del video YouTube.");
@@ -477,7 +485,8 @@ function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile
       .finally(() => { if (active) setLookupsLoading(false); });
     return () => { active = false; };
   }, [resource]);
-  const setField = (f: string, v: unknown) => setForm((p) => ({ ...p, [f]: v, ...(f === "award_type" && resource === "player_of_month" ? { player_id: "" } : {}), ...(f === "competition_id" ? { home_team_id: "", away_team_id: "", ...(resource === "transfer_market_entries" ? { team_id: "" } : {}) } : {}), ...(resource === "transfer_market_entries" && f === "team_id" ? { slot_number: (() => { const taken = occupiedSlots(rows, v, editing); const current = Number(p.slot_number); return v && !taken.has(current) && current ? current : [1, 2, 3, 4, 5, 6].find((slot) => !taken.has(slot)) ?? ""; })() } : {}), ...(resource === "transfer_market_entries" && f === "player_id" && v ? { external_first_name: "", external_last_name: "", external_position: "", external_shirt_number: "", external_photo_url: "" } : {}), ...(f === "match_id" ? { team_id: "", player_id: "", related_player_id: "" } : {}) }));
+  const setField = (f: string, v: unknown) => { if (f === "award_type" && resource === "player_of_month") setTransferSearch(""); setFormField(f, v); };
+  const setFormField = (f: string, v: unknown) => setForm((p) => ({ ...p, [f]: v, ...(f === "award_type" && resource === "player_of_month" ? { player_id: "" } : {}), ...(f === "competition_id" ? { home_team_id: "", away_team_id: "", ...(resource === "transfer_market_entries" ? { team_id: "" } : {}) } : {}), ...(resource === "transfer_market_entries" && f === "team_id" ? { slot_number: (() => { const taken = occupiedSlots(rows, v, editing); const current = Number(p.slot_number); return v && !taken.has(current) && current ? current : [1, 2, 3, 4, 5, 6].find((slot) => !taken.has(slot)) ?? ""; })() } : {}), ...(resource === "transfer_market_entries" && f === "player_id" && v ? { external_first_name: "", external_last_name: "", external_position: "", external_shirt_number: "", external_photo_url: "" } : {}), ...(f === "match_id" ? { team_id: "", player_id: "", related_player_id: "" } : {}) }));
   const edit = (r: Row) => { const n = { ...r }; setEditing(String(r[keys[resource]])); if (n.kickoff_at) n.kickoff_at = localDate(n.kickoff_at); if (n.published_at) n.published_at = localDate(n.published_at); setForm(n); setMessage(""); window.scrollTo({ top: 120, behavior: "smooth" }); };
   const cancelEdit = () => { setTransferSearch(""); cleanupMedia(pendingUploads.current); pendingUploads.current = []; setEditing(null); setForm(defaults(resource)); setMessage(""); };
   const uploadFor = async (field: string, file: File) => { if (!canWrite || !file) return; setUploadingField(field); setMessage(""); try { const folder = field === "activity_image_url" ? "partners/activity" : field === "card_image_url" ? "awards" : field === "external_photo_url" ? "players/market" : field === "flyer_url" ? "collaborations" : field.includes("logo") ? "logos" : field.includes("bg_less") ? "players/bg-less" : field.includes("profile") ? "players/profile" : field.includes("thumbnail") ? "social" : "media"; const url = await uploadMedia(file, folder); const previous = form[field]; if (typeof previous === "string" && pendingUploads.current.includes(previous)) { pendingUploads.current = pendingUploads.current.filter((entry) => entry !== previous); cleanupMedia([previous]); } pendingUploads.current.push(url); setForm((p) => ({ ...p, [field]: url })); setMessage("File caricato. Salva il record per applicare l'URL."); } catch (e) { setMessage(errorMessage(e, "Upload non riuscito.")); } finally { setUploadingField(null); } };
@@ -608,6 +617,38 @@ function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile
         </small>
       </>;
     }
+    if (f === "player_id" && resource === "player_of_month") {
+      // Search by name, surname, number or team; the first match is picked while typing.
+      const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+      const teamOf = (id: string) => lookups.teams.find((team) => team.id === id)?.name ?? "Senza squadra";
+      const staffAward = form.award_type === "staff";
+      const isStaffMember = (p: Player) => p.role?.trim().toUpperCase() === "STAFF" || p.position?.trim().toUpperCase() === "STAFF";
+      const candidates = lookups.players
+        .filter((p) => staffAward ? isStaffMember(p) : !isStaffMember(p))
+        .sort((a, b) => (a.last_name + " " + a.first_name).localeCompare(b.last_name + " " + b.first_name, "it"));
+      const matches = (p: Player, query: string) => {
+        const q = fold(query).replace(/^#/, "");
+        if (!q) return true;
+        const text = fold(p.first_name + " " + p.last_name + " " + p.last_name + " " + p.first_name + " " + teamOf(p.team_id));
+        return text.includes(q) || (/^\d+$/.test(q) && String(p.shirt_number ?? "") === q);
+      };
+      const visible = candidates.filter((p) => p.id === v || matches(p, transferSearch));
+      const noMatch = Boolean(fold(transferSearch)) && !candidates.some((p) => matches(p, transferSearch));
+      const who = staffAward ? "membro dello staff" : "giocatore";
+      return <>
+        <input type="search" value={transferSearch} autoComplete="off" disabled={!form.award_type}
+          placeholder={form.award_type ? `Cerca ${who}: nome, cognome, numero o squadra` : "Scegli prima il riconoscimento"}
+          aria-label={`Cerca ${who}`}
+          onChange={(e) => { const value = e.target.value; setTransferSearch(value); if (!fold(value)) return; const first = candidates.find((p) => matches(p, value)); if (first) setField(f, first.id); }}
+          onKeyDown={(e) => { if (e.key === "Escape") setTransferSearch(""); }} />
+        {noMatch && <small className="admin-help-text">Nessun {who} trovato per “{transferSearch.trim()}”.</small>}
+        <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required disabled={!form.award_type}>
+          <option value="">{form.award_type ? "Seleziona" : "Scegli prima il riconoscimento"}</option>
+          {visible.map((p) => <option key={p.id} value={p.id}>{`${p.first_name} ${p.last_name} · #${p.shirt_number ?? "—"} · ${teamOf(p.team_id)}`}</option>)}
+        </select>
+        <small className="admin-help-text">{staffAward ? "Compaiono solo i membri con ruolo STAFF." : "Compaiono solo i giocatori (lo staff si assegna con “Staff del mese”)."} Scrivendo, viene selezionato il primo risultato.</small>
+      </>;
+    }
     if (f === "player_id" && resource === "transfer_market_entries") {
       // Search by name, surname, number or current team; the first match is picked while typing.
       const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -638,7 +679,7 @@ function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile
         {selected && form.team_id && selected.team_id !== form.team_id && <small className="admin-help-text"><strong>Trasferimento:</strong> salvando, {selected.first_name} {selected.last_name} passa da {teamOf(selected.team_id)} a {teamOf(String(form.team_id))}. Statistiche, presenze, eventi, MVP, voti e foto restano suoi; le partite già giocate restano alla squadra di allora.</small>}
         <small className="admin-help-text">Il giocatore entra nella lista giocatori della squadra dello slot: se scegli un giocatore di un’altra squadra viene trasferito qui. Per un nuovo giocatore lascia vuoto e inserisci nome e cognome nei campi successivi: verrà aggiunto alla squadra (se esiste già con lo stesso nome viene usato quello, senza doppioni).</small>
       </>;
-    }    const rel = ["competition_id", "team_id", "home_team_id", "away_team_id", "match_id", "player_id", "related_player_id"]; if (rel.includes(f)) { const opts = relationOptions(f, resource, form, lookups); return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)}><option value="">Seleziona</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>; } if (f === "status") { const opts = resource === "competitions" ? options.competitionStatus : options.matchStatus; return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required><option value="">Seleziona</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select>; } if (options[f]) return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)}><option value="">Seleziona</option>{options[f].map((o) => <option key={o} value={o}>{f === "event_type" && o === "presidential_penalty" ? "Rigore presidenziale" : f === "award_type" && o === "player" ? "POTM" : f === "award_type" && o === "staff" ? "Staff del mese" : o}</option>)}</select>; if (f === "slot_number") { const taken = occupiedSlots(rows, form.team_id, editing, lookups.players); const free = [1, 2, 3, 4, 5, 6].filter((slot) => !taken.has(slot)); return <><select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required disabled={!form.team_id || !free.length}>{!form.team_id && <option value="">Scegli prima la squadra</option>}{form.team_id && !free.length && <option value="">Nessuno slot libero</option>}{[1, 2, 3, 4, 5, 6].map((slot) => <option key={slot} value={String(slot)} disabled={taken.has(slot)}>{"Slot " + slot + (taken.has(slot) ? " · occupato da " + taken.get(slot) : "")}</option>)}</select><small className="admin-help-text">{!form.team_id ? "Gli slot liberi compaiono dopo aver scelto la squadra." : free.length ? "Slot liberi: " + free.join(", ") + ". Quelli occupati non sono selezionabili." : "Tutti i 6 slot di questa squadra sono occupati: modifica o elimina un acquisto esistente."}</small></>; } if (f === "statistics_group") return <><input type="text" value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} placeholder="es. Street Cup" /><small className="admin-help-text">Inserisci lo stesso nome in tutte le competizioni da riunire. Saranno mostrate sotto un’unica voce pubblica e aggregate nelle statistiche. Lascia vuoto per mantenerla separata.</small></> ; if (f === "description" || f === "article_body") return <RichTextEditor value={String(v ?? "")} onChange={(x) => setField(f, x)} />; if (f === "note") return <textarea rows={5} value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} />; const dt = f === "kickoff_at" || f === "published_at"; const date = f === "start_date" || f === "end_date"; const num = ["shirt_number", "home_score", "away_score", "minute", "sort_order", "external_shirt_number"].includes(f); const uploadable = isUploadableImage(f); const url = ["cta_url", "website_url", "content_url", "logo_url", "profile_image_url", "bg_less_image_url", "thumbnail_url", "flyer_url", "card_image_url", "activity_image_url", "external_photo_url", "highlights_url"].includes(f); const input = <input type={dt ? "datetime-local" : date ? "date" : num ? "number" : url ? "url" : "text"} value={dt ? localDate(v) : v == null ? "" : String(v)} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)} min={f === "minute" ? 1 : num ? 0 : undefined} max={f === "minute" ? 50 : undefined} placeholder={f === "photo_drive_url" ? "Incolla il link alla galleria condivisa" : f === "highlights_url" ? "https://www.youtube.com/… (lascia vuoto per nascondere il pulsante)" : f === "month_label" ? "Settembre 2026" : undefined} />; if (!uploadable) return input; return <div className="admin-input-row">{input}<input className="file-input" type="file" accept="image/*" disabled={!canWrite || uploadingField === f} onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadFor(f, file); e.currentTarget.value = ""; }} />{uploadingField === f && <small className="admin-help-text">Caricamento…</small>}</div>; };
+    }    const rel = ["competition_id", "team_id", "home_team_id", "away_team_id", "match_id", "player_id", "related_player_id"]; if (rel.includes(f)) { const opts = relationOptions(f, resource, form, lookups); return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)}><option value="">Seleziona</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>; } if (f === "status") { const opts = resource === "competitions" ? options.competitionStatus : options.matchStatus; return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required><option value="">Seleziona</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select>; } if (options[f]) return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)}><option value="">Seleziona</option>{options[f].map((o) => <option key={o} value={o}>{f === "event_type" && o === "presidential_penalty" ? "Rigore presidenziale" : f === "award_type" && o === "player" ? "POTM" : f === "award_type" && o === "staff" ? "Staff del mese" : o}</option>)}</select>; if (f === "slot_number") { const taken = occupiedSlots(rows, form.team_id, editing, lookups.players); const free = [1, 2, 3, 4, 5, 6].filter((slot) => !taken.has(slot)); return <><select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required disabled={!form.team_id || !free.length}>{!form.team_id && <option value="">Scegli prima la squadra</option>}{form.team_id && !free.length && <option value="">Nessuno slot libero</option>}{[1, 2, 3, 4, 5, 6].map((slot) => <option key={slot} value={String(slot)} disabled={taken.has(slot)}>{"Slot " + slot + (taken.has(slot) ? " · occupato da " + taken.get(slot) : "")}</option>)}</select><small className="admin-help-text">{!form.team_id ? "Gli slot liberi compaiono dopo aver scelto la squadra." : free.length ? "Slot liberi: " + free.join(", ") + ". Quelli occupati non sono selezionabili." : "Tutti i 6 slot di questa squadra sono occupati: modifica o elimina un acquisto esistente."}</small></>; } if (f === "statistics_group") return <><input type="text" value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} placeholder="es. Street Cup" /><small className="admin-help-text">Inserisci lo stesso nome in tutte le competizioni da riunire. Saranno mostrate sotto un’unica voce pubblica e aggregate nelle statistiche. Lascia vuoto per mantenerla separata.</small></> ; if (f === "description" || f === "article_body") return <RichTextEditor value={String(v ?? "")} onChange={(x) => setField(f, x)} />; if (f === "note") return <textarea rows={5} value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} />; const dt = f === "kickoff_at" || f === "published_at"; const date = f === "start_date" || f === "end_date"; const num = ["shirt_number", "home_score", "away_score", "minute", "sort_order", "external_shirt_number"].includes(f); const uploadable = isUploadableImage(f); const url = ["cta_url", "website_url", "content_url", "logo_url", "profile_image_url", "bg_less_image_url", "thumbnail_url", "flyer_url", "card_image_url", "activity_image_url", "external_photo_url", "highlights_url", "instagram_url"].includes(f); const input = <input type={dt ? "datetime-local" : date ? "date" : num ? "number" : url ? "url" : "text"} value={dt ? localDate(v) : v == null ? "" : String(v)} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)} min={f === "minute" ? 1 : num ? 0 : undefined} max={f === "minute" ? 50 : undefined} placeholder={f === "photo_drive_url" ? "Incolla il link alla galleria condivisa" : f === "highlights_url" ? "https://www.youtube.com/… (lascia vuoto per nascondere il pulsante)" : f === "instagram_url" ? "https://www.instagram.com/p/… (facoltativo)" : f === "month_label" ? "Settembre 2026" : undefined} />; if (!uploadable) return input; return <div className="admin-input-row">{input}<input className="file-input" type="file" accept="image/*" disabled={!canWrite || uploadingField === f} onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadFor(f, file); e.currentTarget.value = ""; }} />{uploadingField === f && <small className="admin-help-text">Caricamento…</small>}</div>; };
   return <div className="admin-resource"><div className="sl-admin__stats"><div className="sl-admin__stat"><span>Record totali</span><strong>{loading ? "—" : rows.length}</strong></div><div className="sl-admin__stat"><span>{normalizedSearch ? "Risultati ricerca" : "Visualizzati"}</span><strong>{loading ? "—" : filteredRows.length}</strong></div><div className="sl-admin__stat"><span>Modulo</span><strong>{editing ? "Modifica" : "Nuovo"}</strong></div><div className="sl-admin__stat"><span>Permessi</span><strong data-tone={canWrite ? "ok" : "muted"}>{canWrite ? "Scrittura" : "Sola lettura"}</strong></div></div><section className="sl-admin__card"><div className="admin-resource__head"><div><span className="eyebrow">CRUD / {labels[resource]}</span><h2>{editing ? "Modifica record" : "Nuovo record"}</h2></div>{editing && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Annulla</button>}</div>{canWrite ? <form className="admin-form" onSubmit={save}><div className="admin-form__grid">{fields[resource].map((f) => f === "competition_ids" ? <fieldset className="admin-fieldset" key={f}><legend>{labelize(f)}</legend><p className="admin-fieldset__help">Seleziona tutte le competizioni a cui partecipa la squadra.</p><div className="admin-checkbox-group">{lookups.competitions.map((competition) => { const selected = Array.isArray(form.competition_ids) && form.competition_ids.map(String).includes(competition.id); return <label className="admin-checkbox" key={competition.id}><input type="checkbox" checked={selected} onChange={() => { const current = Array.isArray(form.competition_ids) ? form.competition_ids.map(String) : []; setField("competition_ids", selected ? current.filter((id) => id !== competition.id) : [...current, competition.id]); }} /><span>{competition.name}</span></label>; })}</div></fieldset> : <label key={f}>{labelize(f)}{render(f)}</label>)}</div>{message && <p className="admin-message">{message}</p>}<button className="btn btn--primary" type="submit">{editing ? "Salva modifiche" : "Crea record"}</button></form> : <div className="empty-state"><div className="empty-state__mark">R</div><div><h3>Accesso in sola lettura</h3><p>Questo ruolo non può modificare questa sezione.</p></div></div>}</section><section className="sl-admin__card sl-admin__card--table"><div className="admin-records">
   <div className="admin-search">
     <div className="admin-search__field">
@@ -740,7 +781,7 @@ export default function AdminDashboard() {
           <h1>{current?.label}</h1>
           {sectionInfo[resource] && <p className="sl-admin__lead">{sectionInfo[resource]}</p>}
         </header>
-        <div className="sl-admin__content">{resource === "match_awards" ? <AdminMatchAwards /> : resource === "reports" ? <AdminMatchReports /> : resource === "media" ? <AdminMediaCleanup canDelete={profile.role === "super_admin" || profile.role === "admin"} /> : resource === "player_of_month" ? <><AdminTopSeven canWrite={profile.role === "super_admin" || profile.role === "admin"} /><Crud resource={resource} profile={profile} /></> : resource === "teams" && profile.role === "super_admin" ? <><Crud resource={resource} profile={profile} /><AdminPresidents /></> : <Crud resource={resource} profile={profile} />}</div>
+        <div className="sl-admin__content">{resource === "monthly_rankings" ? <AdminMonthlyRankings /> : resource === "match_awards" ? <AdminMatchAwards /> : resource === "reports" ? <AdminMatchReports /> : resource === "media" ? <AdminMediaCleanup canDelete={profile.role === "super_admin" || profile.role === "admin"} /> : resource === "player_of_month" ? <><AdminTopSeven canWrite={profile.role === "super_admin" || profile.role === "admin"} /><Crud resource={resource} profile={profile} /></> : resource === "teams" && profile.role === "super_admin" ? <><Crud resource={resource} profile={profile} /><AdminPresidents /></> : <Crud resource={resource} profile={profile} />}</div>
       </section>
     </div>
   </PageShell>;

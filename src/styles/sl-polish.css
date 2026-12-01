@@ -516,3 +516,131 @@ html[data-theme="night"] #root .team-detail-hero::after {
     background: var(--sl-bg);
   }
 }
+
+/* --------------------------------------------------------------------------
+   POTM & Staff del mese: il post Instagram mostrato per intero
+   L'immagine detta l'altezza (proporzioni del file caricato), niente testo sopra.
+   -------------------------------------------------------------------------- */
+#root .monthly-awards-grid { align-items: start !important; }
+#root .monthly-award-column { display: block !important; }
+#root .award-post {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 10px;
+  border-radius: 22px;
+  border: 1px solid var(--sl-line);
+  background: var(--sl-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), var(--sl-shadow-sm);
+  color: var(--sl-fg);
+}
+html[data-theme="night"] #root .award-post { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--sl-shadow-sm); }
+#root .award-post__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 4px 0;
+}
+#root .award-post__badge {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: var(--sl-r-pill);
+  background: var(--sl-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+#root .award-post__month {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sl-fg-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#root .award-post__media {
+  display: block;
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--sl-surface-2, rgba(0, 0, 0, 0.04));
+  color: inherit !important;
+  text-decoration: none !important;
+}
+#root .award-post__media:focus-visible { outline: 2px solid var(--sl-accent); outline-offset: 3px; }
+#root .award-post__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  transition: transform 700ms var(--sl-ease);
+}
+#root .award-post__media:hover img { transform: scale(1.015); }
+#root .award-post__fallback {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  aspect-ratio: 4 / 5;
+  padding: 18px;
+  text-align: center;
+}
+#root .award-post__initials {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--sl-accent);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 900;
+}
+#root .award-post__fallback strong { font-size: clamp(16px, 2.2vw, 22px); text-transform: uppercase; }
+#root .award-post__fallback small { color: var(--sl-fg-muted); font-weight: 600; }
+#root .award-post__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#root .award-post__action {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--sl-r-pill);
+  border: 1px solid var(--sl-line-strong, var(--sl-line));
+  background: var(--sl-surface);
+  color: var(--sl-fg) !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 220ms var(--sl-ease), color 220ms var(--sl-ease), border-color 220ms var(--sl-ease);
+}
+#root .award-post__action:hover { background: var(--sl-accent); border-color: var(--sl-accent); color: #fff !important; }
+#root .award-post__action--instagram { border-color: color-mix(in srgb, var(--sl-accent) 45%, transparent); color: var(--sl-accent-ink, var(--sl-accent)) !important; }
+#root .award-post__action:focus-visible { outline: 2px solid var(--sl-accent); outline-offset: 3px; }
+#root .award-post__placeholder { display: grid; gap: 6px; padding: 28px 16px; text-align: center; }
+#root .award-post__placeholder h3 { margin: 0; font-size: 18px; }
+#root .award-post__placeholder p { margin: 0; color: var(--sl-fg-muted); }
+@media (max-width: 680px) {
+  /* Su telefono un post per riga: affiancati sarebbero troppo piccoli per leggerli. */
+  #root .monthly-awards-grid, #root .home-redesign--ordered .monthly-awards-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; }
+  #root .award-post { padding: 8px; gap: 8px; border-radius: 18px; }
+  #root .award-post__media { border-radius: 11px; }
+  #root .award-post__head { flex-wrap: wrap; gap: 4px 6px; }
+  #root .award-post__month { white-space: normal; }
+}

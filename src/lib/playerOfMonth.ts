@@ -7,6 +7,7 @@ export type MonthlyAward = {
   month_label: string;
   note: string | null;
   card_image_url?: string | null;
+  instagram_url?: string | null;
   published_at: string;
   created_at: string;
   player: {
@@ -48,6 +49,17 @@ async function getLegacyPlayerOfMonth(): Promise<PlayerOfMonth | null> {
 
 async function getMonthlyAward(type: "player" | "staff"): Promise<MonthlyAward | null> {
   if (!supabase) return null;
+  // Instagram link (migration 33): read it when the column exists, otherwise fall back below.
+  const withInstagram = await supabase
+    .from("player_of_month")
+    .select("id, player_id, award_type, month_label, note, card_image_url, instagram_url, published_at, created_at, player:players(id,first_name,last_name,shirt_number,position,team_id)")
+    .eq("award_type", type)
+    .order("published_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!withInstagram.error) return (withInstagram.data as MonthlyAward | null) ?? null;
+  if (!(withInstagram.error.message || "").includes("instagram_url")) throw withInstagram.error;
+
   const result = await supabase
     .from("player_of_month")
     .select("id, player_id, award_type, month_label, note, card_image_url, published_at, created_at, player:players(id,first_name,last_name,shirt_number,position,team_id)")

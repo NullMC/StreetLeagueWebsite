@@ -316,9 +316,13 @@ export async function getAllMatchEvents(): Promise<MatchEvent[]> {
   return getRows<MatchEvent>(supabase.from("match_events").select("*"));
 }
 
+/** Optional match filter (e.g. the matches of one month): without it every match counts. */
+export type MatchFilter = (match: Match) => boolean;
+
 export async function getStaffRankingForCompetitions(
   competitionIds: string[],
   month?: { year: number; month: number },
+  matchFilter?: MatchFilter,
 ): Promise<StaffRankingEntry[]> {
   const ids = [...new Set(competitionIds.filter(Boolean))];
   if (!ids.length || !supabase) return [];
@@ -336,7 +340,7 @@ export async function getStaffRankingForCompetitions(
     memberships.map((membership) => membership.team_id),
   );
   const scopedMatches = matches.filter((match) =>
-    ids.includes(match.competition_id),
+    ids.includes(match.competition_id) && (!matchFilter || matchFilter(match)),
   );
   // Staff of the competition's teams, plus staff with events in its matches who later changed team.
   const scopedMatchIds = new Set(scopedMatches.map((match) => match.id));
@@ -461,6 +465,7 @@ export async function getPlayerStats(playerId: string): Promise<PlayerStats> {
 
 export async function getPlayerStatsForCompetitions(
   competitionIds?: string[],
+  matchFilter?: MatchFilter,
 ): Promise<Array<Player & { stats: PlayerStats }>> {
   const ids = competitionIds?.filter(Boolean);
   const [players, matches, events, lineups, mvps] = await Promise.all([
@@ -471,9 +476,9 @@ export async function getPlayerStatsForCompetitions(
     getAllMatchMvps(),
   ]);
 
-  const scopedMatches = ids?.length
+  const scopedMatches = (ids?.length
     ? matches.filter((match) => ids.includes(match.competition_id))
-    : matches;
+    : matches).filter((match) => !matchFilter || matchFilter(match));
   const matchIds = new Set(scopedMatches.map((match) => match.id));
   const scopedLineups = lineups.filter((lineup) => matchIds.has(lineup.match_id));
   const scopedEvents = events.filter((event) => matchIds.has(event.match_id));
