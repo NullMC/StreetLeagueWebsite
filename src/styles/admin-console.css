@@ -653,6 +653,13 @@ html[data-theme="night"] #root .sl-admin__badge[data-status="postponed"] { color
   background: var(--adm-card) !important;
 }
 
+/* Filtri della tabella Partite */
+#root .sl-admin .admin-match-filters {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)) !important;
+  align-items: end;
+}
+#root .sl-admin .admin-match-filters__reset { min-height: 40px; white-space: nowrap; justify-self: start; }
+
 /* Formazioni: nome a sinistra, stato (Titolare / Panchina) a destra */
 #root .sl-admin .match-report-admin__teams {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)) !important;

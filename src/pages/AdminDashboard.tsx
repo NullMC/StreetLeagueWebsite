@@ -402,6 +402,26 @@ function rowLabel(resource: Resource, row: Row, lookups: Lookups): string {
   return String(row.title ?? row.name ?? resource);
 }
 
+/**
+ * Filters of the Partite table: competition, matchday, status and team, to find quickly the
+ * matches to update after play.
+ */
+type MatchFilters = { competition: string; matchday: string; status: string; team: string };
+const NO_MATCH_FILTERS: MatchFilters = { competition: "", matchday: "", status: "", team: "" };
+const NO_MATCHDAY = "__none__";
+const matchStatusLabels: Record<string, string> = {
+  scheduled: "In programma", live: "In corso", finished: "Terminata", postponed: "Rinviata",
+};
+const matchdayOf = (match: Row) => String(match.matchday ?? "").trim() || NO_MATCHDAY;
+const matchdayLabel = (day: string) => day === NO_MATCHDAY ? "Senza giornata" : /^\d+$/.test(day) ? `Giornata ${day}` : day;
+function passesMatchFilters(match: Row, f: MatchFilters, ignore?: keyof MatchFilters) {
+  if (ignore !== "competition" && f.competition && match.competition_id !== f.competition) return false;
+  if (ignore !== "matchday" && f.matchday && matchdayOf(match) !== f.matchday) return false;
+  if (ignore !== "status" && f.status && match.status !== f.status) return false;
+  if (ignore !== "team" && f.team && match.home_team_id !== f.team && match.away_team_id !== f.team) return false;
+  return true;
+}
+
 function normalizeSearch(value: unknown) {
   return String(value ?? "")
     .normalize("NFD")
@@ -460,6 +480,8 @@ function searchableRowText(resource: Resource, row: Row, l: Lookups) {
 
 function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile }) {
   const [transferSearch, setTransferSearch] = useState("");
+  // Kept while moving between sections, so the Partite view is the same when coming back.
+  const [matchFilters, setMatchFilters] = useState<MatchFilters>(NO_MATCH_FILTERS);
   const [rows, setRows] = useState<Row[]>([]); const [form, setForm] = useState<Row>(() => defaults(resource)); const [editing, setEditing] = useState<string | null>(null); const [loading, setLoading] = useState(true); const [message, setMessage] = useState(""); const [searchTerm, setSearchTerm] = useState(""); const [uploadingField, setUploadingField] = useState<string | null>(null); const [lookups, setLookups] = useState<Lookups>({ competitions: [], teams: [], players: [], matches: [] }); const [lookupsLoading, setLookupsLoading] = useState(true); const [lookupsError, setLookupsError] = useState("");
   const canWrite = profile.role === "super_admin" || profile.role === "admin" || (profile.role === "operator" && ["matches", "events", "mvp"].includes(resource));
   // Files uploaded in this form but not saved yet: removed if the form is cancelled or the file is replaced.
@@ -572,7 +594,27 @@ function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile
       setMessage(errorMessage(e, "Operazione non riuscita."));
     }
   };
-  const remove = async (r: Row) => { if (!supabase || !canWrite) return; const k = r[keys[resource]]; if (!k || !confirm(`Eliminare ${rowLabel(resource, r, lookups)}?`)) return; try { await ensureFreshAdminSession(); const { error } = await supabase.from(tables[resource]).delete().eq(keys[resource], k); if (error) throw error; cleanupMedia([...mediaUrlsIn(r), ...(resource === "teams" ? lookups.players.filter((player) => player.team_id === k).flatMap((player) => mediaUrlsIn(player)) : [])]); setMessage("Record eliminato."); await refresh(); try { await refreshLookups(); } catch (cause) { setLookupsError(errorMessage(cause, "Impossibile aggiornare i nomi collegati.")); } } catch (e) { setMessage(errorMessage(e, "Eliminazione non riuscita.")); } }; const normalizedSearch = normalizeSearch(searchTerm.trim()); const filteredRows = normalizedSearch ? rows.filter((r) => searchableRowText(resource, r, lookups).includes(normalizedSearch)) : rows;
+  const remove = async (r: Row) => { if (!supabase || !canWrite) return; const k = r[keys[resource]]; if (!k || !confirm(`Eliminare ${rowLabel(resource, r, lookups)}?`)) return; try { await ensureFreshAdminSession(); const { error } = await supabase.from(tables[resource]).delete().eq(keys[resource], k); if (error) throw error; cleanupMedia([...mediaUrlsIn(r), ...(resource === "teams" ? lookups.players.filter((player) => player.team_id === k).flatMap((player) => mediaUrlsIn(player)) : [])]); setMessage("Record eliminato."); await refresh(); try { await refreshLookups(); } catch (cause) { setLookupsError(errorMessage(cause, "Impossibile aggiornare i nomi collegati.")); } } catch (e) { setMessage(errorMessage(e, "Eliminazione non riuscita.")); } }; const normalizedSearch = normalizeSearch(searchTerm.trim());
+  const usesMatchFilters = resource === "matches";
+  const matchFiltersActive = usesMatchFilters && Object.values(matchFilters).some(Boolean);
+  // Matchday, status and team lists follow the other filters, so only combinations with at least one match are offered.
+  const optionMatches = (ignore: keyof MatchFilters) => rows.filter((match) => passesMatchFilters(match, matchFilters, ignore));
+  const competitionOptions = usesMatchFilters ? lookups.competitions.filter((competition) => rows.some((match) => match.competition_id === competition.id))
+    .sort((a, b) => a.name.localeCompare(b.name, "it", { numeric: true })) : [];
+  const matchdayOptions = usesMatchFilters ? [...new Set(optionMatches("matchday").map(matchdayOf))]
+    .sort((a, b) => a === NO_MATCHDAY ? 1 : b === NO_MATCHDAY ? -1 : a.localeCompare(b, "it", { numeric: true })) : [];
+  const statusOptions = usesMatchFilters ? options.matchStatus.filter((status) => optionMatches("status").some((match) => match.status === status)) : [];
+  const teamOptions = usesMatchFilters ? (() => {
+    const ids = new Set(optionMatches("team").flatMap((match) => [match.home_team_id, match.away_team_id]));
+    return lookups.teams.filter((team) => ids.has(team.id)).sort((a, b) => a.name.localeCompare(b.name, "it"));
+  })() : [];
+  const setMatchFilter = (key: keyof MatchFilters, value: string) => setMatchFilters((current) => ({ ...current, [key]: value }));
+  const byFilters = matchFiltersActive ? rows.filter((r) => passesMatchFilters(r, matchFilters)) : rows;
+  const searchedRows = normalizedSearch ? byFilters.filter((r) => searchableRowText(resource, r, lookups).includes(normalizedSearch)) : byFilters;
+  // Filtered matches in calendar order (kick-off), the order in which they are updated after play.
+  const kickoffTime = (r: Row) => r.kickoff_at ? new Date(String(r.kickoff_at)).getTime() : Number.MAX_SAFE_INTEGER;
+  const filteredRows = matchFiltersActive ? [...searchedRows].sort((a, b) => kickoffTime(a) - kickoffTime(b)) : searchedRows;
+  const narrowed = Boolean(normalizedSearch) || matchFiltersActive;
   const render = (f: string) => {
     const v = form[f];
     if (f === "competition_ids") {
@@ -680,7 +722,36 @@ function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile
         <small className="admin-help-text">Il giocatore entra nella lista giocatori della squadra dello slot: se scegli un giocatore di un’altra squadra viene trasferito qui. Per un nuovo giocatore lascia vuoto e inserisci nome e cognome nei campi successivi: verrà aggiunto alla squadra (se esiste già con lo stesso nome viene usato quello, senza doppioni).</small>
       </>;
     }    const rel = ["competition_id", "team_id", "home_team_id", "away_team_id", "match_id", "player_id", "related_player_id"]; if (rel.includes(f)) { const opts = relationOptions(f, resource, form, lookups); return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)}><option value="">Seleziona</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>; } if (f === "status") { const opts = resource === "competitions" ? options.competitionStatus : options.matchStatus; return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required><option value="">Seleziona</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select>; } if (options[f]) return <select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)}><option value="">Seleziona</option>{options[f].map((o) => <option key={o} value={o}>{f === "event_type" && o === "presidential_penalty" ? "Rigore presidenziale" : f === "award_type" && o === "player" ? "POTM" : f === "award_type" && o === "staff" ? "Staff del mese" : o}</option>)}</select>; if (f === "slot_number") { const taken = occupiedSlots(rows, form.team_id, editing, lookups.players); const free = [1, 2, 3, 4, 5, 6].filter((slot) => !taken.has(slot)); return <><select value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} required disabled={!form.team_id || !free.length}>{!form.team_id && <option value="">Scegli prima la squadra</option>}{form.team_id && !free.length && <option value="">Nessuno slot libero</option>}{[1, 2, 3, 4, 5, 6].map((slot) => <option key={slot} value={String(slot)} disabled={taken.has(slot)}>{"Slot " + slot + (taken.has(slot) ? " · occupato da " + taken.get(slot) : "")}</option>)}</select><small className="admin-help-text">{!form.team_id ? "Gli slot liberi compaiono dopo aver scelto la squadra." : free.length ? "Slot liberi: " + free.join(", ") + ". Quelli occupati non sono selezionabili." : "Tutti i 6 slot di questa squadra sono occupati: modifica o elimina un acquisto esistente."}</small></>; } if (f === "statistics_group") return <><input type="text" value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} placeholder="es. Street Cup" /><small className="admin-help-text">Inserisci lo stesso nome in tutte le competizioni da riunire. Saranno mostrate sotto un’unica voce pubblica e aggregate nelle statistiche. Lascia vuoto per mantenerla separata.</small></> ; if (f === "description" || f === "article_body") return <RichTextEditor value={String(v ?? "")} onChange={(x) => setField(f, x)} />; if (f === "note") return <textarea rows={5} value={String(v ?? "")} onChange={(e) => setField(f, e.target.value)} />; const dt = f === "kickoff_at" || f === "published_at"; const date = f === "start_date" || f === "end_date"; const num = ["shirt_number", "home_score", "away_score", "minute", "sort_order", "external_shirt_number"].includes(f); const uploadable = isUploadableImage(f); const url = ["cta_url", "website_url", "content_url", "logo_url", "profile_image_url", "bg_less_image_url", "thumbnail_url", "flyer_url", "card_image_url", "activity_image_url", "external_photo_url", "video_url", "instagram_url"].includes(f); const input = <input type={dt ? "datetime-local" : date ? "date" : num ? "number" : url ? "url" : "text"} value={dt ? localDate(v) : v == null ? "" : String(v)} onChange={(e) => setField(f, e.target.value)} required={required[resource].includes(f)} min={f === "minute" ? 1 : num ? 0 : undefined} max={f === "minute" ? 50 : undefined} placeholder={f === "photo_drive_url" ? "Incolla il link alla galleria condivisa" : f === "video_url" ? "https://www.youtube.com/… (lascia vuoto per nascondere il pulsante)" : f === "instagram_url" ? "https://www.instagram.com/p/… (facoltativo)" : f === "month_label" ? "Settembre 2026" : undefined} />; if (!uploadable) return input; return <div className="admin-input-row">{input}<input className="file-input" type="file" accept="image/*" disabled={!canWrite || uploadingField === f} onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadFor(f, file); e.currentTarget.value = ""; }} />{uploadingField === f && <small className="admin-help-text">Caricamento…</small>}</div>; };
-  return <div className="admin-resource"><div className="sl-admin__stats"><div className="sl-admin__stat"><span>Record totali</span><strong>{loading ? "—" : rows.length}</strong></div><div className="sl-admin__stat"><span>{normalizedSearch ? "Risultati ricerca" : "Visualizzati"}</span><strong>{loading ? "—" : filteredRows.length}</strong></div><div className="sl-admin__stat"><span>Modulo</span><strong>{editing ? "Modifica" : "Nuovo"}</strong></div><div className="sl-admin__stat"><span>Permessi</span><strong data-tone={canWrite ? "ok" : "muted"}>{canWrite ? "Scrittura" : "Sola lettura"}</strong></div></div><section className="sl-admin__card"><div className="admin-resource__head"><div><span className="eyebrow">CRUD / {labels[resource]}</span><h2>{editing ? "Modifica record" : "Nuovo record"}</h2></div>{editing && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Annulla</button>}</div>{canWrite ? <form className="admin-form" onSubmit={save}><div className="admin-form__grid">{fields[resource].map((f) => f === "competition_ids" ? <fieldset className="admin-fieldset" key={f}><legend>{labelize(f)}</legend><p className="admin-fieldset__help">Seleziona tutte le competizioni a cui partecipa la squadra.</p><div className="admin-checkbox-group">{lookups.competitions.map((competition) => { const selected = Array.isArray(form.competition_ids) && form.competition_ids.map(String).includes(competition.id); return <label className="admin-checkbox" key={competition.id}><input type="checkbox" checked={selected} onChange={() => { const current = Array.isArray(form.competition_ids) ? form.competition_ids.map(String) : []; setField("competition_ids", selected ? current.filter((id) => id !== competition.id) : [...current, competition.id]); }} /><span>{competition.name}</span></label>; })}</div></fieldset> : <label key={f}>{labelize(f)}{render(f)}</label>)}</div>{message && <p className="admin-message">{message}</p>}<button className="btn btn--primary" type="submit">{editing ? "Salva modifiche" : "Crea record"}</button></form> : <div className="empty-state"><div className="empty-state__mark">R</div><div><h3>Accesso in sola lettura</h3><p>Questo ruolo non può modificare questa sezione.</p></div></div>}</section><section className="sl-admin__card sl-admin__card--table"><div className="admin-records">
+  return <div className="admin-resource"><div className="sl-admin__stats"><div className="sl-admin__stat"><span>Record totali</span><strong>{loading ? "—" : rows.length}</strong></div><div className="sl-admin__stat"><span>{narrowed ? "Risultati filtrati" : "Visualizzati"}</span><strong>{loading ? "—" : filteredRows.length}</strong></div><div className="sl-admin__stat"><span>Modulo</span><strong>{editing ? "Modifica" : "Nuovo"}</strong></div><div className="sl-admin__stat"><span>Permessi</span><strong data-tone={canWrite ? "ok" : "muted"}>{canWrite ? "Scrittura" : "Sola lettura"}</strong></div></div><section className="sl-admin__card"><div className="admin-resource__head"><div><span className="eyebrow">CRUD / {labels[resource]}</span><h2>{editing ? "Modifica record" : "Nuovo record"}</h2></div>{editing && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Annulla</button>}</div>{canWrite ? <form className="admin-form" onSubmit={save}><div className="admin-form__grid">{fields[resource].map((f) => f === "competition_ids" ? <fieldset className="admin-fieldset" key={f}><legend>{labelize(f)}</legend><p className="admin-fieldset__help">Seleziona tutte le competizioni a cui partecipa la squadra.</p><div className="admin-checkbox-group">{lookups.competitions.map((competition) => { const selected = Array.isArray(form.competition_ids) && form.competition_ids.map(String).includes(competition.id); return <label className="admin-checkbox" key={competition.id}><input type="checkbox" checked={selected} onChange={() => { const current = Array.isArray(form.competition_ids) ? form.competition_ids.map(String) : []; setField("competition_ids", selected ? current.filter((id) => id !== competition.id) : [...current, competition.id]); }} /><span>{competition.name}</span></label>; })}</div></fieldset> : <label key={f}>{labelize(f)}{render(f)}</label>)}</div>{message && <p className="admin-message">{message}</p>}<button className="btn btn--primary" type="submit">{editing ? "Salva modifiche" : "Crea record"}</button></form> : <div className="empty-state"><div className="empty-state__mark">R</div><div><h3>Accesso in sola lettura</h3><p>Questo ruolo non può modificare questa sezione.</p></div></div>}</section><section className="sl-admin__card sl-admin__card--table"><div className="admin-records">
+  {usesMatchFilters && (
+    <div className="match-report-admin__filters admin-match-filters" role="group" aria-label="Filtri partite">
+      <label>Competizione
+        <select value={matchFilters.competition} onChange={(e) => setMatchFilters((current) => ({ ...current, competition: e.target.value, matchday: "", team: "" }))}>
+          <option value="">Tutte le competizioni</option>
+          {competitionOptions.map((competition) => <option key={competition.id} value={competition.id}>{competition.name}</option>)}
+        </select>
+      </label>
+      <label>Giornata
+        <select value={matchFilters.matchday} onChange={(e) => setMatchFilter("matchday", e.target.value)}>
+          <option value="">Tutte le giornate</option>
+          {matchdayOptions.map((day) => <option key={day} value={day}>{matchdayLabel(day)}</option>)}
+        </select>
+      </label>
+      <label>Stato
+        <select value={matchFilters.status} onChange={(e) => setMatchFilter("status", e.target.value)}>
+          <option value="">Tutti gli stati</option>
+          {statusOptions.map((status) => <option key={status} value={status}>{matchStatusLabels[status] ?? status}</option>)}
+        </select>
+      </label>
+      <label>Squadra
+        <select value={matchFilters.team} onChange={(e) => setMatchFilter("team", e.target.value)}>
+          <option value="">Tutte le squadre</option>
+          {teamOptions.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+        </select>
+      </label>
+      <button className="btn btn--ghost btn--small admin-match-filters__reset" type="button" disabled={!matchFiltersActive} onClick={() => setMatchFilters(NO_MATCH_FILTERS)}>Azzera filtri</button>
+    </div>
+  )}
   <div className="admin-search">
     <div className="admin-search__field">
       <span className="admin-search__icon" aria-hidden="true">⌕</span>
@@ -693,7 +764,7 @@ function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile
       />
       {searchTerm && <button className="admin-search__clear" type="button" onClick={() => setSearchTerm("")} aria-label="Cancella ricerca">×</button>}
     </div>
-    <span className="admin-search__count">{normalizedSearch ? `${filteredRows.length} di ${rows.length}` : `${rows.length} record`}</span>
+    <span className="admin-search__count">{narrowed ? `${filteredRows.length} di ${rows.length}` : `${rows.length} record`}</span>
   </div>
   {lookupsError && <p className="admin-error" role="alert">{lookupsError} I nomi non disponibili verranno segnalati senza mostrare gli UUID.</p>}
   <div className="admin-table-wrap">
@@ -702,7 +773,7 @@ function Crud({ resource, profile }: { resource: Resource; profile: AdminProfile
     ) : !rows.length ? (
       <p className="admin-message">Nessun record presente.</p>
     ) : !filteredRows.length ? (
-      <p className="admin-message">Nessun risultato per “{searchTerm}”.</p>
+      <p className="admin-message">{normalizedSearch ? `Nessun risultato per “${searchTerm}”${matchFiltersActive ? " con i filtri scelti" : ""}.` : "Nessun record per i filtri scelti."}</p>
     ) : (
       <table className="admin-table">
         <thead>
