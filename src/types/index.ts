@@ -21,8 +21,6 @@ export interface Competition {
   start_date: string | null;
   end_date: string | null;
   statistics_group: string | null;
-  /** Video highlights (YouTube or any platform): the public card shows the button only when set. */
-  highlights_url?: string | null;
 }
 
 export interface Team {
@@ -58,6 +56,8 @@ export interface Match {
   away_score: number | null;
   venue: string | null;
   photo_drive_url?: string | null;
+  /** Full match video (YouTube or any platform): the card shows the button only when set. */
+  video_url?: string | null;
 }
 
 export const WILDCARD_POSITIONS = ["Portiere", "Difensore", "Centrocampista", "Attaccante"] as const;

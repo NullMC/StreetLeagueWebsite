@@ -1075,6 +1075,18 @@ img.slm__logo { background: transparent; }
   transition: background-color 180ms var(--sl-ease), color 180ms var(--sl-ease), translate 260ms var(--sl-ease);
 }
 .slm__gallery:hover { background: var(--sl-accent); color: #fff !important; }
+/* Photo Gallery e Video integrale affiancati a destra del piede card */
+.slm__media {
+  position: relative;
+  z-index: 3;
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.slm__media .slm__gallery { margin-left: 0; }
+.slm__video span:first-child { font-size: 9px; }
 
 /* Border Beam: solo le partite LIVE */
 .slm--live { border-color: transparent; box-shadow: var(--sl-shadow-glow); }

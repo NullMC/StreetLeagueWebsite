@@ -41,7 +41,7 @@ export const GLOW_SELECTOR = [
 ].join(",");
 
 const MAGNETIC_SELECTOR =
-  ".sl-btn, .sl-icon-btn, .home-section-head__link, .slm__gallery, .sl-comp-card__highlights";
+  ".sl-btn, .sl-icon-btn, .home-section-head__link, .slm__gallery";
 const TICKER_SELECTOR =
   ".stat-card__value, .standings-table .table-row > strong, .slm__score > span:not(.slm__sep)";
 

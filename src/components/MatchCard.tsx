@@ -80,6 +80,9 @@ export function MatchCard({
     "--away-accent": away?.accent_hex || "var(--sl-accent-2)",
   } as CSSProperties;
 
+  const rawVideo = match.video_url?.trim();
+  const videoUrl = rawVideo && /^https?:\/\//i.test(rawVideo) ? rawVideo : null;
+
   return (
     <article
       className={`slm slm--${match.status}${compact ? " slm--compact" : ""}`}
@@ -158,17 +161,33 @@ export function MatchCard({
           </svg>
           <span>Di Cagno Abbrescia</span>
         </span>
-        {match.photo_drive_url && !compact ? (
-          <a
-            className="slm__gallery"
-            href={match.photo_drive_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Photo Gallery: ${home?.name ?? "Casa"} - ${away?.name ?? "Ospiti"}`}
-          >
-            <span aria-hidden="true">▧</span> Photo Gallery{" "}
-            <span aria-hidden="true">↗</span>
-          </a>
+        {(match.photo_drive_url || videoUrl) && !compact ? (
+          <span className="slm__media">
+            {match.photo_drive_url ? (
+              <a
+                className="slm__gallery"
+                href={match.photo_drive_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Photo Gallery: ${home?.name ?? "Casa"} - ${away?.name ?? "Ospiti"}`}
+              >
+                <span aria-hidden="true">▧</span> Photo Gallery{" "}
+                <span aria-hidden="true">↗</span>
+              </a>
+            ) : null}
+            {videoUrl ? (
+              <a
+                className="slm__gallery slm__video"
+                href={videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Video integrale: ${home?.name ?? "Casa"} - ${away?.name ?? "Ospiti"} (si apre in una nuova scheda)`}
+              >
+                <span aria-hidden="true">▶</span> Video{" "}
+                <span aria-hidden="true">↗</span>
+              </a>
+            ) : null}
+          </span>
         ) : null}
       </div>
     </article>
