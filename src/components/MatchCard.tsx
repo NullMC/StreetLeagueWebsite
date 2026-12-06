@@ -183,7 +183,7 @@ export function MatchCard({
                 rel="noopener noreferrer"
                 aria-label={`Video integrale: ${home?.name ?? "Casa"} - ${away?.name ?? "Ospiti"} (si apre in una nuova scheda)`}
               >
-                <span aria-hidden="true">▶</span> Video{" "}
+                <span aria-hidden="true">▶</span> Guarda Partita{" "}
                 <span aria-hidden="true">↗</span>
               </a>
             ) : null}
