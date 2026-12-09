@@ -1,8 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+  const supabaseUrl = (env.VITE_SUPABASE_URL ?? "").replace(/\/+$/, "");
+  return {
   plugins: [
     react(),
     {
@@ -33,5 +36,17 @@ export default defineConfig({
       },
     },
   },
-  server: { port: 5173, host: "0.0.0.0" },
+  server: {
+    port: 5173,
+    host: "0.0.0.0",
+    // In development /media/* is forwarded to the bucket (in production worker/index.js serves it).
+    proxy: supabaseUrl ? {
+      "/media": {
+        target: supabaseUrl,
+        changeOrigin: true,
+        rewrite: (path: string) => path.replace(/^\/media\//, "/storage/v1/object/public/street-league-media/"),
+      },
+    } : undefined,
+  },
+  };
 });

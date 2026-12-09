@@ -179,10 +179,17 @@ function makeJsonLd(route, page, canonical, mainEntity) {
   });
   return { "@context": "https://schema.org", "@graph": graph };
 }
+// Bucket images go through the site's /media/ proxy (worker/index.js), cached by Cloudflare.
+const MEDIA_BUCKET_MARKER = "/storage/v1/object/public/street-league-media/";
 function absoluteImageUrl(value) {
   if (!value || !String(value).trim()) return SOCIAL_IMAGE;
   try {
-    const url = new URL(String(value), `${SITE_URL}/`);
+    const raw = String(value);
+    const marker = raw.indexOf(MEDIA_BUCKET_MARKER);
+    if (marker >= 0 && /^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(raw.slice(0, marker))) {
+      return `${SITE_URL}/media/${raw.slice(marker + MEDIA_BUCKET_MARKER.length)}`;
+    }
+    const url = new URL(raw, `${SITE_URL}/`);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : SOCIAL_IMAGE;
   } catch {
     return SOCIAL_IMAGE;

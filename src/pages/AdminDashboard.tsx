@@ -7,7 +7,7 @@ import { AdminMediaCleanup } from "../components/AdminMediaCleanup";
 import { AdminTopSeven } from "../components/AdminTopSeven";
 import { AdminPresidents } from "../components/AdminPresidents";
 import { AdminMonthlyRankings } from "../components/AdminMonthlyRankings";
-import { supabase, supabaseConfigured } from "../lib/supabase";
+import { MEDIA_PUBLIC_PREFIX, supabase, supabaseConfigured } from "../lib/supabase";
 import { ensureFreshAdminSession, getAuthenticatedAdmin, removeUnusedMedia, signInWithAccessCode, uploadMedia, type AdminProfile } from "../lib/admin";
 import { getCompetitions, getTeams, getPlayers, getMatches } from "../lib/api";
 import type { Competition, Match, Player, Team } from "../types";
@@ -245,6 +245,10 @@ function sanitize(resource: Resource, source: Row) {
       v != null
     ) {
       v = Number(v);
+    }
+    // Links copied from the public site (/media/ proxy) are saved as the original Supabase link.
+    if (typeof v === "string" && MEDIA_PUBLIC_PREFIX && typeof window !== "undefined") {
+      v = v.split(window.location.origin + "/media/").join(MEDIA_PUBLIC_PREFIX);
     }
     out[f] = v;
   }

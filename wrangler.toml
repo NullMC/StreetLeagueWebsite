@@ -1,7 +1,12 @@
 name = "streetleague"
 compatibility_date = "2026-09-14"
+# Only /media/* (images of the Supabase bucket, cached by Cloudflare) runs the Worker;
+# every other request is served directly from the static assets.
+main = "worker/index.js"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
 html_handling = "drop-trailing-slash"
+run_worker_first = ["/media/*"]

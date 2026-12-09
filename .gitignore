@@ -4,3 +4,6 @@ backup/
 
 # Liste tesserati settimanali (si rigenerano con npm run tesserati)
 stampa/tesserati-*.pdf
+
+# Cartella locale di wrangler dev
+.wrangler/
