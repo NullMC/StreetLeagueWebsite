@@ -27,6 +27,7 @@
   <url><loc>https://streetleaguebari.it/squadre/2af236a3-52d7-4326-95b0-4800aa557663</loc><image:image><image:loc>https://streetleaguebari.it/media/logos/f022f4d6-7ee7-43e2-a432-50c4ba12b7f5.webp</image:loc></image:image></url>
   <url><loc>https://streetleaguebari.it/squadre/eef98d59-10a8-4ce7-b7de-41b1dbf26a77</loc><image:image><image:loc>https://streetleaguebari.it/media/logos/7d9d84f0-c22f-4695-8372-d9b6cf8f2a99.webp</image:loc></image:image></url>
   <url><loc>https://streetleaguebari.it/squadre/a9cd619c-103d-438c-b543-29fff484b03a</loc><image:image><image:loc>https://streetleaguebari.it/media/logos/71909d86-8e36-479b-a177-6126545094e8.webp</image:loc></image:image></url>
+  <url><loc>https://streetleaguebari.it/giocatori/51e58d58-eb6f-405f-9c35-1e2cb9618d79</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/399d054e-1e3f-41e4-81fe-a880730e7a7f</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/3ea3e6a7-5d1b-4aa2-8337-8fa76577413a</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/5b8800b4-7f5d-40d7-b88f-5922e8022f79</loc></url>
@@ -41,6 +42,7 @@
   <url><loc>https://streetleaguebari.it/giocatori/9b18241a-e231-4aa6-b5bf-aa66fc0bb932</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/25e2b6f1-9392-43ac-a4dc-58914884ba22</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/c24cbe08-1af2-4ef6-b2ba-ccb4f93970a5</loc></url>
+  <url><loc>https://streetleaguebari.it/giocatori/165bf03b-48b7-4e8b-b182-101a9a9f0459</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/ac19c3e2-b7c7-4895-ae56-dfea232b7a94</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/0d13e682-b368-4275-afa6-3f5d00c2cf44</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/8ddfcbf3-b0aa-49f0-a17f-c1642fce042f</loc></url>
@@ -275,7 +277,6 @@
   <url><loc>https://streetleaguebari.it/giocatori/425ff838-5150-490a-b7ac-298eb3a9b411</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/f7739d1a-c20a-462d-962c-d3d2e48f788c</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/40e807d7-89c2-49fe-b7d2-e8af1649aa90</loc></url>
-  <url><loc>https://streetleaguebari.it/giocatori/165bf03b-48b7-4e8b-b182-101a9a9f0459</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/aa48ef6f-bef8-4bbd-ad3b-1f28819c5307</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/22af7fe0-774c-43e1-afd4-f5d3ff7b5655</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/b6bef99b-c66c-4589-b660-3e93d71c14e0</loc></url>
@@ -372,14 +373,6 @@
   <url><loc>https://streetleaguebari.it/giocatori/74ab5c87-ad3b-4a19-afec-9be062890d93</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/b02032b8-c601-4e33-be2a-644bcc174559</loc></url>
   <url><loc>https://streetleaguebari.it/giocatori/db066b3f-1d81-45a7-9577-00125f83b2a8</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/5fd8a0db-8c4f-4f0e-bebf-e5d003f53107</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/bb6ef78a-0255-496a-92d2-a6776dbbc97b</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/e5b5bb28-ea2b-4eaf-8e92-fa7083a2e5d1</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/93b97c65-417a-4dce-b09e-800794615942</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/036c419d-bef0-4b8c-ad1f-f686b7bb5de8</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/dea01fa8-01dd-4376-8cd2-dd26c87071ce</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/61146581-614f-49de-b189-955e4e6f9ed5</loc></url>
-  <url><loc>https://streetleaguebari.it/partite/f681be9c-d884-45ff-81de-c5d3f4a16ca0</loc></url>
   <url><loc>https://streetleaguebari.it/partite/3a1719cd-75d4-410c-a609-a366f3d09d08</loc></url>
   <url><loc>https://streetleaguebari.it/partite/41931167-ab4c-429e-9b0d-07fee3989c11</loc></url>
   <url><loc>https://streetleaguebari.it/partite/82142729-6f1c-401c-bece-fb1f0575ee2d</loc></url>
@@ -413,6 +406,14 @@
   <url><loc>https://streetleaguebari.it/partite/47c2fa86-ee77-4e17-b1c1-1dad735e3075</loc></url>
   <url><loc>https://streetleaguebari.it/partite/094f3ea2-4c1e-4a6e-84e9-22671fbdc9a2</loc></url>
   <url><loc>https://streetleaguebari.it/partite/2ba26874-8eaa-4295-bafd-2572028f3091</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/036c419d-bef0-4b8c-ad1f-f686b7bb5de8</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/e5b5bb28-ea2b-4eaf-8e92-fa7083a2e5d1</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/93b97c65-417a-4dce-b09e-800794615942</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/bb6ef78a-0255-496a-92d2-a6776dbbc97b</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/5fd8a0db-8c4f-4f0e-bebf-e5d003f53107</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/61146581-614f-49de-b189-955e4e6f9ed5</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/dea01fa8-01dd-4376-8cd2-dd26c87071ce</loc></url>
+  <url><loc>https://streetleaguebari.it/partite/f681be9c-d884-45ff-81de-c5d3f4a16ca0</loc></url>
   <url><loc>https://streetleaguebari.it/partite/7de847f8-7cfc-49b4-9811-82796140af2b</loc></url>
   <url><loc>https://streetleaguebari.it/partite/204f316c-adea-4110-b172-61a8dece5f35</loc></url>
   <url><loc>https://streetleaguebari.it/partite/13f290a1-9f9a-4430-97ca-6c8ef5a047fb</loc></url>

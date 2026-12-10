@@ -36,6 +36,9 @@ const shortDateTime = (iso: string) => new Intl.DateTimeFormat("it-IT", {
 const LINEUP_CLOSE_MINUTES = 15;
 const deadlineOf = (kickoffIso: string) => new Date(kickoffIso).getTime() - LINEUP_CLOSE_MINUTES * 60_000;
 const deadlineIso = (kickoffIso: string) => new Date(deadlineOf(kickoffIso)).toISOString();
+// A postponed match keeps the status "postponed", but its kickoff already holds the new date.
+const isOpenForLineups = (match: Pick<Match, "status">) => match.status === "scheduled" || match.status === "postponed";
+const postponedTag = (match: Pick<Match, "status">) => match.status === "postponed" ? "Rinviata · " : "";
 function timeLeft(kickoffIso: string, now: number) {
   const ms = deadlineOf(kickoffIso) - now;
   if (ms <= 0) return "Chiusa";
@@ -137,7 +140,7 @@ function LineupEditor({ match, team, opponent, roster, competition, submission, 
   const keepers = useMemo(() => roster.filter(isKeeper).sort(byShirt), [roster]);
   const fieldPlayers = useMemo(() => roster.filter((player) => !isStaff(player) && !isKeeper(player)).sort(byShirt), [roster]);
   const staff = useMemo(() => roster.filter(isStaff).sort(byShirt), [roster]);
-  const locked = now >= deadlineOf(match.kickoff_at) || match.status !== "scheduled";
+  const locked = now >= deadlineOf(match.kickoff_at) || !isOpenForLineups(match);
   const hasSubmission = Boolean(submission);
 
   const load = useCallback(async () => {
@@ -249,7 +252,7 @@ function LineupEditor({ match, team, opponent, roster, competition, submission, 
     <form className="match-report-admin president-area__editor" onSubmit={(e) => void save(e)}>
       <div className="match-report-admin__section-head">
         <h3>{team.name} – {opponent?.name ?? "Avversario"}</h3>
-        <p>{competition?.name ?? "Competizione"}{match.matchday ? " · " + (/^\d+$/.test(match.matchday.trim()) ? "Giornata " + match.matchday.trim() : match.matchday) : ""} · {kickoffLabel(match.kickoff_at)}{match.venue ? " · " + match.venue : ""}</p>
+        <p>{competition?.name ?? "Competizione"}{match.matchday ? " · " + (/^\d+$/.test(match.matchday.trim()) ? "Giornata " + match.matchday.trim() : match.matchday) : ""} · {match.status === "postponed" ? "rinviata a " : ""}{kickoffLabel(match.kickoff_at)}{match.venue ? " · " + match.venue : ""}</p>
       </div>
       {locked
         ? <p className="admin-error" role="status">La formazione si è chiusa 15 minuti prima del calcio d'inizio e non è più modificabile.</p>
@@ -432,7 +435,7 @@ export default function PresidentArea() {
   const upcoming = useMemo(() => {
     const activeIds = new Set(competitions.map((entry) => entry.id));
     return matches
-      .filter((match) => activeIds.has(match.competition_id) && match.status === "scheduled" &&
+      .filter((match) => activeIds.has(match.competition_id) && isOpenForLineups(match) &&
         new Date(match.kickoff_at).getTime() > now - 6 * 3600_000)
       .sort((a, b) => new Date(a.kickoff_at).getTime() - new Date(b.kickoff_at).getTime());
   }, [matches, competitions, now]);
@@ -502,7 +505,7 @@ export default function PresidentArea() {
                       className={"president-area__match" + (selected?.id === match.id ? " is-active" : "")}
                       aria-pressed={selected?.id === match.id} onClick={() => setSelectedId(match.id)}>
                       <strong>vs {teamName(opponent)}</strong>
-                      <span>{shortDateTime(match.kickoff_at)} · {competitions.find((entry) => entry.id === match.competition_id)?.name ?? ""}</span>
+                      <span>{postponedTag(match)}{shortDateTime(match.kickoff_at)} · {competitions.find((entry) => entry.id === match.competition_id)?.name ?? ""}</span>
                       <em className={sent ? "is-sent" : closed ? "is-closed" : ""}>
                         {sent ? "Inviata" : closed ? "Non inviata" : "Da inviare"} · {timeLeft(match.kickoff_at, now)}
                       </em>
