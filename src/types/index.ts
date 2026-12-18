@@ -60,6 +60,16 @@ export interface Match {
   video_url?: string | null;
 }
 
+/** Points taken away from a team in the standings of one competition (migration 36). */
+export interface TeamPenalty {
+  id: string;
+  competition_id: string;
+  team_id: string;
+  points: number;
+  reason: string;
+  created_at: string;
+}
+
 export const WILDCARD_POSITIONS = ["Portiere", "Difensore", "Centrocampista", "Attaccante"] as const;
 export type WildcardPosition = (typeof WILDCARD_POSITIONS)[number];
 

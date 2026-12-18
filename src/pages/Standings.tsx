@@ -7,6 +7,7 @@ import {
   calculateStandings,
   getActiveCompetitions,
   getMatches,
+  getTeamPenalties,
   getTeams,
   subscribeToCompetition,
 } from "../lib/api";
@@ -15,6 +16,7 @@ export default function Standings() {
   const [competitionRows, setCompetitionRows] = useState<Array<{
     competition: Awaited<ReturnType<typeof getActiveCompetitions>>[number];
     rows: ReturnType<typeof calculateStandings>;
+    penalties: Awaited<ReturnType<typeof getTeamPenalties>>;
   }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,11 +28,12 @@ export default function Standings() {
       try {
         const competitions = await getActiveCompetitions();
         const data = await Promise.all(competitions.map(async (competition) => {
-          const [teams, matches] = await Promise.all([
+          const [teams, matches, penalties] = await Promise.all([
             getTeams(competition.id),
             getMatches(competition.id),
+            getTeamPenalties(competition.id),
           ]);
-          return { competition, rows: calculateStandings(teams, matches) };
+          return { competition, rows: calculateStandings(teams, matches, penalties), penalties };
         }));
         if (mounted) {
           setCompetitionRows(data);
@@ -94,6 +97,11 @@ export default function Standings() {
                             </span>
                           )}
                           <strong>{row.team.name}</strong>
+                          {row.penalty > 0 ? (
+                            <span className="standings-team__penalty" title={"Penalizzazione: " + row.penalty + (row.penalty === 1 ? " punto" : " punti")}>
+                              −{row.penalty}
+                            </span>
+                          ) : null}
                         </span>
                         <span>{row.played}</span>
                         <strong>{row.points}</strong>
@@ -104,6 +112,19 @@ export default function Standings() {
                     ))}
                   </div>
                 )}
+                {competition.penalties.length ? (
+                  <ul className="standings-penalties" aria-label={"Penalizzazioni " + competition.competition.name}>
+                    {competition.penalties.map((penalty) => {
+                      const team = competition.rows.find((row) => row.team.id === penalty.team_id)?.team;
+                      if (!team) return null;
+                      return (
+                        <li key={penalty.id}>
+                          <strong>{team.name}</strong>: −{penalty.points} {penalty.points === 1 ? "punto" : "punti"} di penalizzazione · {penalty.reason}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
               </section>
             ))}
           </div>

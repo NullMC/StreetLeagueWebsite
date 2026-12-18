@@ -2224,3 +2224,31 @@ html[data-theme="light"] .match-detail-scoreboard {
   margin-top: auto;
   padding-top: 12px;
 }
+
+/* Standings: penalty points (migration 36). */
+.standings-table .standings-team__penalty {
+  flex: 0 0 auto;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, .16);
+  color: #ff5d7a;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.standings-penalties {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  opacity: .8;
+}
+.standings-penalties li::before {
+  content: "* ";
+  color: #ff5d7a;
+  font-weight: 800;
+}

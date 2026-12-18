@@ -16,6 +16,7 @@ import type {
   PlayerStats,
   StaffRankingEntry,
   StatisticsGroup,
+  TeamPenalty,
 } from "../types";
 
 async function getRows<T>(query: any): Promise<T[]> {
@@ -541,9 +542,27 @@ export async function getAllPlayerStats(): Promise<Array<Player & { stats: Playe
   return getPlayerStatsForCompetitions();
 }
 
-export function calculateStandings(teams: Team[], matches: Match[]) {
+/**
+ * Penalty points of a competition (or of every competition). Before migration 36 the table
+ * does not exist yet: the standings then simply show no penalty instead of failing.
+ */
+export async function getTeamPenalties(competitionId?: string): Promise<TeamPenalty[]> {
+  if (!supabase) return [];
+  let query = supabase.from("team_penalties").select("*").order("created_at", { ascending: true });
+  if (competitionId) query = query.eq("competition_id", competitionId);
+  const { data, error } = await query;
+  if (error) {
+    if (/team_penalties|schema cache|does not exist/i.test(error.message)) return [];
+    throw error;
+  }
+  return (data ?? []) as TeamPenalty[];
+}
+
+export function calculateStandings(teams: Team[], matches: Match[], penalties: TeamPenalty[] = []) {
   const table = teams.map((team) => ({
     team,
+    /** Sum of the penalty points already subtracted from `points`. */
+    penalty: 0,
     played: 0,
     wins: 0,
     draws: 0,
@@ -596,6 +615,14 @@ export function calculateStandings(teams: Team[], matches: Match[]) {
       }
     });
 
+  penalties.forEach((penalty) => {
+    const entry = map.get(penalty.team_id);
+    const points = Number(penalty.points);
+    if (!entry || !Number.isFinite(points) || points <= 0) return;
+    entry.penalty += points;
+    entry.points -= points;
+  });
+
   return table
     .map((entry) => ({ ...entry, gd: entry.gf - entry.ga }))
     .sort(
@@ -625,6 +652,11 @@ export function subscribeToCompetition(onChange: () => void) {
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "competition_teams" },
+      onChange,
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "team_penalties" },
       onChange,
     )
     .on(

@@ -7,6 +7,7 @@ import { AdminMediaCleanup } from "../components/AdminMediaCleanup";
 import { AdminTopSeven } from "../components/AdminTopSeven";
 import { AdminPresidents } from "../components/AdminPresidents";
 import { AdminMonthlyRankings } from "../components/AdminMonthlyRankings";
+import { AdminPenalties } from "../components/AdminPenalties";
 import { MEDIA_PUBLIC_PREFIX, supabase, supabaseConfigured } from "../lib/supabase";
 import { ensureFreshAdminSession, getAuthenticatedAdmin, removeUnusedMedia, signInWithAccessCode, uploadMedia, type AdminProfile } from "../lib/admin";
 import { getCompetitions, getTeams, getPlayers, getMatches } from "../lib/api";
@@ -16,7 +17,7 @@ type Resource = "competitions" | "teams" | "players" | "matches" | "events" | "m
 type Row = Record<string, any>;
 type Lookups = { competitions: Competition[]; teams: Team[]; players: Player[]; matches: Match[] };
 
-type AdminSection = Resource | "match_awards" | "reports" | "media" | "monthly_rankings";
+type AdminSection = Resource | "match_awards" | "reports" | "media" | "monthly_rankings" | "penalties";
 
 /** Every media URL of the bucket found in a record (single fields and images inside article bodies). */
 function mediaUrlsIn(row: Row | undefined): string[] {
@@ -35,6 +36,7 @@ const nav: { key: AdminSection; label: string }[] = [
   { key: "teams", label: "Squadre" },
   { key: "players", label: "Giocatori" },
   { key: "matches", label: "Partite" },
+  { key: "penalties", label: "Penalizzazioni" },
   { key: "reports", label: "Formazioni e referti" },
   { key: "match_awards", label: "Voti portieri e MVP partita" },
   { key: "player_of_month", label: "POTM & Staff del mese" },
@@ -48,7 +50,7 @@ const nav: { key: AdminSection; label: string }[] = [
 
 /* Raggruppamento della navigazione e testi della barra superiore (solo presentazione). */
 const navGroups: { title: string; items: AdminSection[] }[] = [
-  { title: "Torneo", items: ["competitions", "teams", "players", "matches"] },
+  { title: "Torneo", items: ["competitions", "teams", "players", "matches", "penalties"] },
   { title: "Match day", items: ["reports", "match_awards"] },
   { title: "Contenuti", items: ["player_of_month", "social_contents", "transfer_market_entries", "monthly_rankings"] },
   { title: "Partner", items: ["partners", "active_collaborations"] },
@@ -59,6 +61,7 @@ const sectionInfo: Partial<Record<AdminSection, string>> = {
   teams: "Squadre iscritte, loghi, colori e competizioni a cui partecipano.",
   players: "Rose, numeri di maglia, ruoli e foto dei giocatori.",
   matches: "Calendario, orari, risultati e gallerie delle partite.",
+  penalties: "Punti di penalizzazione alle squadre iscritte alle competizioni attive, sottratti dalla classifica.",
   player_of_month: "Top 7 del mese, POTM e Staff del mese con le card pubblicate.",
   monthly_rankings: "Classifiche delle statistiche calcolate sul solo mese scelto, da scaricare per il grafico. Uso interno.",
   partners: "Sponsor mostrati nella pagina partner.",
@@ -82,6 +85,7 @@ const navIcons: Record<AdminSection, string> = {
   media: "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1.5 1.5 0 1 0 0-.01",
   transfer_market_entries: "M7 7h13l-3-3M17 17H4l3 3",
   monthly_rankings: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  penalties: "M12 3 2 20h20L12 3ZM12 10v4M12 17h.01",
   events: "", mvp: "",
 };
 function NavIcon({ section }: { section: AdminSection }) {
@@ -856,7 +860,7 @@ export default function AdminDashboard() {
           <h1>{current?.label}</h1>
           {sectionInfo[resource] && <p className="sl-admin__lead">{sectionInfo[resource]}</p>}
         </header>
-        <div className="sl-admin__content">{resource === "monthly_rankings" ? <AdminMonthlyRankings /> : resource === "match_awards" ? <AdminMatchAwards /> : resource === "reports" ? <AdminMatchReports /> : resource === "media" ? <AdminMediaCleanup canDelete={profile.role === "super_admin" || profile.role === "admin"} /> : resource === "player_of_month" ? <><AdminTopSeven canWrite={profile.role === "super_admin" || profile.role === "admin"} /><Crud resource={resource} profile={profile} /></> : resource === "teams" && profile.role === "super_admin" ? <><Crud resource={resource} profile={profile} /><AdminPresidents /></> : <Crud resource={resource} profile={profile} />}</div>
+        <div className="sl-admin__content">{resource === "penalties" ? <AdminPenalties canWrite={profile.role === "super_admin" || profile.role === "admin"} /> : resource === "monthly_rankings" ? <AdminMonthlyRankings /> : resource === "match_awards" ? <AdminMatchAwards /> : resource === "reports" ? <AdminMatchReports /> : resource === "media" ? <AdminMediaCleanup canDelete={profile.role === "super_admin" || profile.role === "admin"} /> : resource === "player_of_month" ? <><AdminTopSeven canWrite={profile.role === "super_admin" || profile.role === "admin"} /><Crud resource={resource} profile={profile} /></> : resource === "teams" && profile.role === "super_admin" ? <><Crud resource={resource} profile={profile} /><AdminPresidents /></> : <Crud resource={resource} profile={profile} />}</div>
       </section>
     </div>
   </PageShell>;
