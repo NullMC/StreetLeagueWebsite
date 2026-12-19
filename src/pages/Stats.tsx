@@ -271,7 +271,7 @@ export default function Stats() {
                   <thead>
                     <tr>
                       <th>Competizione</th><th>N° maglia</th><th>Giocatore</th><th>Squadra</th>
-                      <th>Gol</th><th>Assist</th><th>Gialli</th><th>Rossi</th>
+                      <th>Gol</th><th>Gialli</th><th>Rossi</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -282,7 +282,6 @@ export default function Stats() {
                         <td><a href={"/giocatori/" + player.id}><PersonName first={player.first_name} last={player.last_name} /></a></td>
                         <td>{player.team_name}</td>
                         <td>{player.stats.goals}</td>
-                        <td>{player.stats.assists}</td>
                         <td>{player.stats.yellow_cards}</td>
                         <td>{player.stats.red_cards}</td>
                       </tr>

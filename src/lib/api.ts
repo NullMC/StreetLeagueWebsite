@@ -425,9 +425,6 @@ export async function getPlayerStats(playerId: string): Promise<PlayerStats> {
       x.player_id === playerId &&
       (x.event_type === "goal" || x.event_type === "presidential_penalty"),
   ).length;
-  const assists = playerEvents.filter(
-    (x) => x.player_id === playerId && x.event_type === "assist",
-  ).length;
   const yellowCards = playerEvents.filter(
     (x) => x.player_id === playerId && x.event_type === "yellow_card",
   ).length;
@@ -455,7 +452,6 @@ export async function getPlayerStats(playerId: string): Promise<PlayerStats> {
   return {
     goals,
     appearances: playerLineups.length,
-    assists,
     yellow_cards: yellowCards,
     red_cards: redCards,
     fouls,
@@ -527,7 +523,6 @@ export async function getPlayerStatsForCompetitions(
     const stats: PlayerStats = {
       goals: playerEvents.filter((x) => x.player_id === player.id && (x.event_type === "goal" || x.event_type === "presidential_penalty")).length,
       appearances: playerLineups.length,
-      assists: playerEvents.filter((x) => x.player_id === player.id && x.event_type === "assist").length,
       yellow_cards: playerEvents.filter((x) => x.player_id === player.id && x.event_type === "yellow_card").length,
       red_cards: playerEvents.filter((x) => x.player_id === player.id && x.event_type === "red_card").length,
       fouls: playerEvents.filter((x) => x.player_id === player.id && x.event_type === "foul").length,

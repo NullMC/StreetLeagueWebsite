@@ -75,7 +75,6 @@ export default function PlayerDetail() {
         ]
       : [
           { label: "Gol", value: stats.goals },
-          { label: "Assist", value: stats.assists },
           ...(isGoalkeeper
             ? [{ label: "Clean sheets", value: stats.clean_sheets }]
             : []),

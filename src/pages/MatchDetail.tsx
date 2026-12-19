@@ -14,11 +14,11 @@ type DetailTab = "summary" | "lineups";
 const eventTitles: Record<string, string> = {
   goal: "Gol", own_goal: "Autogol", presidential_penalty: "Rigore presidenziale",
   yellow_card: "Cartellino giallo", red_card: "Cartellino rosso",
-  assist: "Assist", substitution: "Sostituzione",
+  substitution: "Sostituzione",
 };
 const eventSymbols: Record<string, string> = {
   goal: "⚽", own_goal: "⚽", presidential_penalty: "⚽",
-  yellow_card: "▰", red_card: "▰", assist: "↗",
+  yellow_card: "▰", red_card: "▰",
 };
 export default function MatchDetail() {
   const { matchId = "" } = useParams();

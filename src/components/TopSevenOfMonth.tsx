@@ -23,12 +23,12 @@ function PlayerSlot({ slot, role }: { slot: Slot; role: TopSevenSlot }) {
   }
   const { entry, player, team } = slot;
   const photo = player.profile_image_url || player.bg_less_image_url || undefined;
-  // Goalkeepers: total of all their end-of-match ratings instead of goals and assists.
+  // Goalkeepers: total of all their end-of-match ratings instead of goals.
   const stats = role === "goalkeeper"
     ? (keeperPoints(entry) != null
       ? `${formatKeeperPoints(keeperPoints(entry) ?? 0)} punti voto · ${entry.keeper_votes ?? 0} ${entry.keeper_votes === 1 ? "partita" : "partite"}`
       : "Nessun voto")
-    : `${entry.goals} gol · ${entry.assists} assist`;
+    : `${entry.goals} gol`;
   return <a className="top-seven-player" href={"/giocatori/" + player.id}>
     <div className="top-seven-player__photo-wrap">
       <Avatar className="top-seven-player__avatar" src={photo} alt={player.first_name + " " + player.last_name}>{player.first_name.slice(0, 1)}{player.last_name.slice(0, 1)}</Avatar>
@@ -81,7 +81,7 @@ export function TopSevenOfMonth() {
     <div className="top-seven-heading"><div><Typography component="h2" variant="h2">Top 7 <span className="sl-accent">del mese</span></Typography>
       <Typography component="p" className="top-seven-subtitle">I migliori interpreti tra le competizioni attive{loaded ? " · " + formatTopSevenMonth(loaded.periodMonth) : ""}</Typography></div>
     </div>
-    <Typography component="p" className="top-seven-method">Selezione mensile per squadra basata su presenze, gol, assist, MVP, clean sheet, voti dei portieri e cartellini registrati.</Typography>
+    <Typography component="p" className="top-seven-method">Selezione mensile per squadra basata su presenze, gol, MVP, clean sheet, voti dei portieri e cartellini registrati.</Typography>
     {loading ? <div className="top-seven-loading"><CircularProgress size={30} /></div> : <div className="top-seven-pitch">
       <div className="top-seven-row top-seven-row--attack">{row("attacker")}</div>
       <div className="top-seven-row top-seven-row--midfield">{row("midfielder")}</div>

@@ -82,7 +82,6 @@ type Candidate = {
   role: TopSevenSlot | null;
   appearances: number;
   goals: number;
-  assists: number;
   mvps: number;
   cleanSheets: number;
   yellowCards: number;
@@ -92,7 +91,7 @@ type Candidate = {
 };
 
 function compareCandidates(a: Candidate, b: Candidate) {
-  return b.points - a.points || b.goals - a.goals || b.assists - a.assists || b.mvps - a.mvps ||
+  return b.points - a.points || b.goals - a.goals || b.mvps - a.mvps ||
     b.appearances - a.appearances ||
     (a.player.last_name + " " + a.player.first_name).localeCompare(b.player.last_name + " " + b.player.first_name, "it");
 }
@@ -128,7 +127,7 @@ function selectTopSeven(
   const totals = new Map<string, Totals>();
   playerById.forEach((player, id) => {
     if (teamById.has(player.team_id)) {
-      totals.set(id, { appearances: 0, goals: 0, assists: 0, mvps: 0, cleanSheets: 0, yellowCards: 0, redCards: 0, keeperRatings: 0 });
+      totals.set(id, { appearances: 0, goals: 0, mvps: 0, cleanSheets: 0, yellowCards: 0, redCards: 0, keeperRatings: 0 });
     }
   });
 
@@ -148,7 +147,6 @@ function selectTopSeven(
     const total = totals.get(event.player_id);
     if (!total) return;
     if (event.event_type === "goal" || event.event_type === "presidential_penalty") total.goals += 1;
-    if (event.event_type === "assist") total.assists += 1;
     if (event.event_type === "yellow_card") total.yellowCards += 1;
     if (event.event_type === "red_card") total.redCards += 1;
   });
@@ -168,10 +166,10 @@ function selectTopSeven(
   totals.forEach((total, playerId) => {
     const player = playerById.get(playerId);
     const team = player ? teamById.get(player.team_id) : undefined;
-    if (!player || !team || (!total.appearances && !total.goals && !total.assists && !total.mvps && !total.keeperRatings)) return;
+    if (!player || !team || (!total.appearances && !total.goals && !total.mvps && !total.keeperRatings)) return;
     candidates.push({
       player, team, role: roleFromPosition(player.position), ...total,
-      points: total.goals * 5 + total.assists * 3 + total.mvps * 4 + total.cleanSheets * 4 + total.keeperRatings +
+      points: total.goals * 5 + total.mvps * 4 + total.cleanSheets * 4 + total.keeperRatings +
         total.appearances - total.yellowCards - total.redCards * 3,
     });
   });
@@ -197,7 +195,6 @@ function selectTopSeven(
       player_id: candidate.player.id,
       team_id: candidate.team.id,
       goals: candidate.goals,
-      assists: candidate.assists,
       appearances: candidate.appearances,
       ...(role === "goalkeeper" ? {
         keeper_points: history?.count ? history.sum : null,

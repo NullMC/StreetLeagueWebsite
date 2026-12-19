@@ -183,7 +183,6 @@ create index if not exists idx_player_of_month_published_at on player_of_month(p
 create or replace view player_event_totals as
 select p.id as player_id, p.first_name, p.last_name, p.team_id,
   count(*) filter (where e.event_type='goal')::int as goals,
-  count(*) filter (where e.event_type='assist')::int as assists,
   count(*) filter (where e.event_type='yellow_card')::int as yellow_cards,
   count(*) filter (where e.event_type='red_card')::int as red_cards,
   count(*) filter (where e.event_type='other')::int as other_events,

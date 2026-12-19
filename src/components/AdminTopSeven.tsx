@@ -102,7 +102,7 @@ export function AdminTopSeven({ canWrite }: { canWrite: boolean }) {
                     <td>
                       {entry.slot === "goalkeeper"
                         ? ((entry.keeper_points ?? (entry.keeper_average != null ? Math.round(entry.keeper_average * (entry.keeper_votes ?? 0)) : null)) != null ? `${formatKeeperPoints(entry.keeper_points ?? Math.round((entry.keeper_average ?? 0) * (entry.keeper_votes ?? 0)))} punti voto (${entry.keeper_votes ?? 0} partite)` : "Nessun voto")
-                        : `${entry.goals} gol · ${entry.assists} assist`}
+                        : `${entry.goals} gol`}
                       {` · ${entry.appearances} pres.`}
                     </td>
                   </tr>

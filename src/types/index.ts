@@ -4,7 +4,6 @@ export type MatchStatus = "scheduled" | "live" | "finished" | "postponed";
 export type EventType =
   | "goal"
   | "own_goal"
-  | "assist"
   | "yellow_card"
   | "red_card"
   | "substitution"
@@ -161,7 +160,6 @@ export interface MatchEvent {
 export interface PlayerStats {
   goals: number;
   appearances: number;
-  assists: number;
   yellow_cards: number;
   red_cards: number;
   fouls: number;
@@ -210,7 +208,6 @@ export interface TopSevenEntry {
   player_id: string;
   team_id: string;
   goals: number;
-  assists: number;
   appearances: number;
   /** Goalkeepers only: sum of every end-of-match rating received so far. */
   keeper_points?: number | null;
